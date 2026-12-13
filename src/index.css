@@ -25,6 +25,10 @@
 
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 
+  /* The widest the content gets, anywhere on the site. Read by the gutter
+     utility below, so a section caps itself just by carrying `gutter`. */
+  --container-content: 60rem;
+
   --radius-shot: 12px;
   --radius-panel: 28px;
 
@@ -85,9 +89,8 @@
    it later is one edit.
 
    128px on a real desktop, as asked. Fixed and not a percentage: the
-   sections already cap their content at 1400px, so on a wide screen it
-   is that cap which makes the margin, and a percentage would only keep
-   growing without adding anything. It steps through 80px between 1024
+   content caps at 960px (--container-content), so on a wide screen it
+   is that cap which makes the margin. It steps through 80px between 1024
    and 1280 because a jump straight from 40 to 128 there would strangle
    the two-column layouts.
    ------------------------------------------------------------------ */
@@ -113,8 +116,12 @@
   }
 }
 
+/* The gutter is also what caps the content at --container-content (960px):
+   past that width the padding grows instead of the content, so every section
+   keeps a full-bleed background with its content centred in 960px. 100% is the
+   width of the box's container, which for a section is the page. */
 @utility gutter {
-  padding-inline: var(--gutter);
+  padding-inline: max(var(--gutter), calc((100% - var(--container-content)) / 2));
 }
 
 /* Type scale ------------------------------------------------------
@@ -142,7 +149,11 @@
   font-weight: 600;
   letter-spacing: -0.036em;
   line-height: 1;
-  font-size: clamp(1.9rem, 6vw, 6.25rem);
+  /* Above 1024px the slope is still 6vw, but the column stops at 960px, so
+     the claim's full line, "I'm an AI product designer*", 12.306em measured
+     with the lime padding, sets the ceiling: 100cqw / 12.56 (2% slack, the
+     same as below) keeps it on one line at any width, about 76px at the cap. */
+  font-size: min(clamp(1.9rem, 6vw, 6.25rem), calc(100cqw / 12.56));
 
   @media (width < 64rem) {
     font-size: min(calc(100cqw / 7.86), 3.9rem);
@@ -186,6 +197,19 @@
   letter-spacing: -0.029em;
   line-height: 1.3;
   font-size: clamp(1.35rem, 2.5vw, 2.25rem);
+}
+
+/* The pinned Process text, at lg and up. display-sm, but also bounded by the
+   screen's height: the steps sit under the title in a panel one screen tall,
+   and the longest step runs to about 16.3em of height. 17rem is the title, the
+   panel's padding and the gap; dividing what is left by 17 keeps the longest
+   step inside the panel on a short laptop (26px at 720) without touching a
+   900px-tall screen, where 2.5vw is already the smaller of the two. */
+@utility display-pinned {
+  font-weight: 700;
+  letter-spacing: -0.029em;
+  line-height: 1.3;
+  font-size: min(clamp(1.35rem, 2.5vw, 2.25rem), calc((100svh - 17rem) / 17));
 }
 
 /* The sequence paragraph when it has the full measure to itself, below lg.

@@ -40,9 +40,8 @@ function Figure({ cover, caption, seed }) {
   )
 }
 
-/* The surface is the project's own mat, the colour of the inside of the DVD case
-   the camera has just flown into, so the case reads as opening onto the study
-   rather than being replaced by it.
+/* The surface is the project's own mat, the colour the card's shot sits on, so
+   the card reads as opening onto the study rather than being replaced by it.
    An inline var rather than a class: the mat key comes from the data, and a class
    built from it would be a template string Tailwind never sees. */
 function surface(mat) {
@@ -92,9 +91,8 @@ export default function Study({ project, onClose }) {
         backgroundColor: surface(project.mat),
         color: textOn(project.mat),
       }}
-      /* A fade in, not a grow: by the time it mounts, the DVD case has already
-         flown into the camera and its inside fills the screen in the mat's colour,
-         which is this surface's colour too, so the fade only brings the copy. */
+      /* A fade in, not a grow: the surface is the mat the card's shot sat on, so
+         the colour arrives first and the copy follows it. */
       initial={{ opacity: 0, '--iris': IRIS_OPEN }}
       animate={{ opacity: 1, '--iris': IRIS_OPEN }}
       // Leaving, it goes because the mask reaches zero, not because it dims.

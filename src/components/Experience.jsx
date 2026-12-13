@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Headline, EASE } from '../lib/motion.jsx'
-import { Dots, Draggable, Tip, bounds, tiltFor, useRefusalTip, useStack } from './Window.jsx'
+import { Dots, Tip, useRefusalTip } from './Window.jsx'
 import { experience } from '../data/experience.js'
 import Placeholder from './Placeholder.jsx'
 
@@ -18,23 +18,6 @@ const freelanceTab = tabs.find((tab) => tab.kind === 'freelance')
 /* Half the shot radius. A browser frame at this size wants a tighter corner than
    a card does, and it is the same halving the case study cover uses. */
 const FRAME_RADIUS = 'rounded-[calc(var(--radius-shot))]'
-
-/* The size the windows are drawn at, as a share of the screen they were laid out
-   on. Their sizes are in rem, which a big screen does not grow, so at 1920 they
-   sat small in a field with room for half again as much. Width and height both
-   count, the smaller one wins: a wide, short screen has no more height to give.
-   Never under 1, since 1280×720 is where they were measured to fit, and capped
-   so a 4K screen does not get windows the size of posters. */
-const DESIGNED_FOR = { width: 1440, height: 860 }
-const MAX_SCALE = 1.4
-
-function scaleFor() {
-  const fit = Math.min(
-    window.innerWidth / DESIGNED_FOR.width,
-    window.innerHeight / DESIGNED_FOR.height,
-  )
-  return Math.min(MAX_SCALE, Math.max(1, fit))
-}
 
 /* ------------------------------------------------------------------
    Chrome shared by more than one kind of window
@@ -660,141 +643,62 @@ function Flat({ reduce }) {
   )
 }
 
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   From lg up: the three windows in a fixed bento. The browser holds the most
+   (the employee years, a testimonial in the heaviest tab), so it takes the
+   tall left cell; the notes and the terminal share the right column. Nothing
+   moves: the tabs, notes and steppers inside are what is left to play with.
+   Each cell is given the height its window was measured to need, so no tab
+   overflows its frame.
+   ------------------------------------------------------------------ */
 export default function Experience() {
   const reduce = useReducedMotion()
-  const field = useRef(null)
-  const browserBox = useRef(null)
-  const notesBox = useRef(null)
-  const terminalBox = useRef(null)
-
   const [browserActive, setBrowserActive] = useState(0)
   const [notesActive, setNotesActive] = useState(0)
-  /* The resting order: browser in front, terminal in the middle, notes at the
-     back. Whichever one is picked up goes above the other two and stays there. */
-  const { order, bringToFront } = useStack({ work: 30, freelance: 20, school: 10 })
-  const [room, setRoom] = useState({})
-  const [scale, setScale] = useState(1)
   const tip = useRefusalTip()
 
-  /* Percentages of the field for the centre of each window, pulled back by half
-     its own fixed size to land there: the field's own size still decides how
-     much room there is to drag in, but the arrangement itself does not depend
-     on it. A little overlap between the three is deliberate, not a defect. */
-  const windows = [
-    {
-      kind: 'work',
-      ref: browserBox,
-      // Front of the other two by default, and lower right: this is the one
-      // the eye lands on first.
-      left: '70%',
-      top: '48%',
-      width: '40.25rem',
-      height: '34.5rem',
-      render: () => <BrowserFrame active={browserActive} onSelect={setBrowserActive} tip={tip} />,
-    },
-    {
-      kind: 'school',
-      ref: notesBox,
-      // Back of the stack by default, lower left.
-      left: '24%',
-      top: '42%',
-      width: '33.5rem',
-      height: '27.5rem',
-      render: () => <NotesFrame active={notesActive} onSelect={setNotesActive} tip={tip} />,
-    },
-    {
-      kind: 'freelance',
-      ref: terminalBox,
-      // Between the other two by default, upper centre.
-      left: '46%',
-      top: '25%',
-      width: '34.5rem',
-      height: '23rem',
-      render: () => <TerminalFrame tip={tip} />,
-    },
-  ]
-
-  /* Measured off the field, not the page: the field being resized by the
-     viewport is what the observer catches, and the listener catches the
-     frames a document that is not painting cannot deliver to it. */
-  useEffect(() => {
-    const f = field.current
-    if (!f) return undefined
-
-    function measure() {
-      const s = scaleFor()
-      const rooms = {}
-      windows.forEach((w) => {
-        const el = w.ref.current
-        if (el) rooms[w.kind] = bounds(f, el, s)
-      })
-      setScale(s)
-      setRoom(rooms)
-    }
-    measure()
-
-    const observer = new ResizeObserver(measure)
-    observer.observe(f)
-    window.addEventListener('resize', measure)
-
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
+  const enter = (delay) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 32 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.2 },
+          transition: { duration: 0.7, delay, ease: EASE },
+        }
 
   return (
     <section
       id="experience"
-      /* overflow-x-clip and no justify-center, the same reasons Work's section
-         has neither: a drag may overshoot the field on its elastic, and a
-         flex-1 field would defeat justify-content before it ever ran, so the
-         gap above the title is py-24 lg:py-16 doing the whole job on its own. */
-      className="gutter relative flex min-h-svh flex-col overflow-x-clip py-24 lg:min-h-[112svh] lg:pb-16 lg:pt-32"
+      className="gutter relative flex flex-col py-24 lg:pb-32 lg:pt-32"
     >
+      {/* No exit: the title stays put as it scrolls off (asked on 13/12/2026). */}
       <Headline
         lines={experience.title}
-        exit
-        className="display-lg mx-auto w-full max-w-[1400px] text-center"
+        className="display-lg text-center"
       />
 
-      {/* The room the windows have. A flex item after the heading rather than a
-          box pinned to the section: no window can be dragged over the title,
-          with nothing measured and nothing to keep in step with a title that
-          changes height. The negative margin lets it out of the gutter, landing
-          its edges 1.5rem off the screen at any breakpoint. */}
       <div
-        ref={field}
-        className={`relative mx-[calc(1.5rem-var(--gutter))] mt-16 flex-1 ${
-          reduce ? 'hidden' : 'hidden lg:block'
+        className={`mx-auto mt-16 w-full grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 ${
+          reduce ? 'hidden' : 'hidden lg:grid'
         }`}
       >
-        {windows.map((spec) => (
-          <Draggable
-            key={spec.kind}
-            innerRef={spec.ref}
-            left={spec.left}
-            top={spec.top}
-            width={spec.width}
-            height={spec.height}
-            room={room[spec.kind]}
-            zIndex={order[spec.kind]}
-            tilt={tiltFor(spec.kind)}
-            scale={scale}
-            onFront={() => bringToFront(spec.kind)}
-          >
-            {spec.render()}
-          </Draggable>
-        ))}
-
-        <AnimatePresence>
-          {tip.tip && <Tip tip={tip.tip}>{refusal}</Tip>}
-        </AnimatePresence>
+        <motion.div {...enter(0)} className="row-span-2 min-h-[34.5rem]">
+          <BrowserFrame active={browserActive} onSelect={setBrowserActive} tip={tip} />
+        </motion.div>
+        <motion.div {...enter(0.08)} className="h-[25rem]">
+          <NotesFrame active={notesActive} onSelect={setNotesActive} tip={tip} />
+        </motion.div>
+        <motion.div {...enter(0.16)} className="h-[18rem]">
+          <TerminalFrame tip={tip} />
+        </motion.div>
       </div>
 
-      <Flat reduce={reduce} />
+      <AnimatePresence>
+        {tip.tip && <Tip tip={tip.tip}>{refusal}</Tip>}
+      </AnimatePresence>
 
+      <Flat reduce={reduce} />
     </section>
   )
 }

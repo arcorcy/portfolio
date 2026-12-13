@@ -5,7 +5,7 @@ Les tokens vivent dans `src/index.css` sous `@theme` (Tailwind v4) : c'est la so
 ## Ordre des sections
 
 1. **Hero** (`#top`) — nom + glyphe peace, accroche, un seul CTA, bloc visuel carré pivoté qui déborde sur la section suivante.
-2. **Works** (`#work`) — « Things I have shipped ». Constellation de cartes en vrac : le survol met une carte en avant, éteint les autres à 10 % et affiche son texte à côté.
+2. **Works** (`#work`) — « Things I have shipped ». Grille de cards en damier : par projet, une card capture sur sa couleur et une card texte couleur papier avec flèche, sur fond blanc, qui ouvrent l'étude.
 3. **How I work** (`#process`) — section sombre, 4 paragraphes alternés gauche/droite.
 4. **Testimonials** — « What my clients and colleagues say ». Deck de cartes citation + panneau d'attribution, flèches et jet à la souris.
 5. **Experiences** (`#experience`) — « Where I have worked » + « And where I learned ».
@@ -30,7 +30,7 @@ Une seule variable, `--gutter` dans `index.css`, appliquée par l'utilitaire `gu
 | 1024 à 1279px | 80px |
 | ≥ 1280px | **128px** |
 
-Valeur fixe et non un pourcentage : les sections plafonnent déjà leur contenu à 1400px, donc au-delà de ~1660px de large c'est ce plafond qui fait la marge et un pourcentage ne ferait que grossir sans rien apporter. Mesuré à 1920px, la marge effective est de 260px alors que la gouttière vaut 128 : elle est un plancher, pas la marge finale. Le palier à 80px entre 1024 et 1280 existe parce qu'un saut direct de 40 à 128 y étranglait les mises en page à deux colonnes.
+Valeur fixe et non un pourcentage : le contenu plafonne à **960px** sur tout le site (`--container-content`, porté par l'utilitaire `gutter` lui-même), donc au-delà de 1216px de large c'est ce plafond qui fait la marge. À 1440px la marge effective est de 240px, à 1920px de 480px : la gouttière est un plancher, pas la marge finale. Le palier à 80px entre 1024 et 1280 existe parce qu'un saut direct de 40 à 128 y étranglait les mises en page à deux colonnes.
 
 ## Couleurs
 
@@ -90,7 +90,6 @@ Easing unique : `cubic-bezier(0.16, 1, 0.3, 1)`, exporté comme `EASE`.
 |---|---|---|
 | Reveal | blocs de contenu | opacity + Y 26px + blur 8px, `once: true`, 0.9s |
 | Headline mask | tous les titres | mot par mot, stagger 55ms. Masque à la ligne par défaut, **au mot** pour Contact dont les phrases s'enroulent |
-| Sortie de titre | Works, Experiences, How I work | le titre s'efface et monte de 44px **en quittant le haut de l'écran**, sur sa propre course et non sur celle de sa section, piloté par le scroll donc réversible en remontant. Le titre épinglé de How I work a une fenêtre plus serrée, sinon il resterait à demi effacé pendant toute la séquence |
 | Tag du portrait | Hero | au survol de la photo, une pastille lime « Say hi on LinkedIn » qui suit le pointeur **sur le pourtour du cercle**, reste droite, change de côté de part et d'autre de l'axe vertical et penche de 9° au plus. La photo est le lien, le tag l'affordance |
 | ScrollWords | How I work | opacité 0.16 → 1 mot par mot, pilotée par la position de scroll (réversible au scroll inverse) |
 | Quadrillage | Works + How I work | 15 colonnes en desktop, plancher de cellule à 48px en dessous. Apparaît en fondu à l'arrivée de Works, disparaît avant la fin de How I work |

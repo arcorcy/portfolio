@@ -37,12 +37,17 @@ const PAPER = {
 // Nothing at the very top of the wrapper, full strength a third of a screen down.
 const TOP_FADE = 'linear-gradient(to bottom, transparent 0, #000 35svh)'
 
+const GROUND = 'linear-gradient(to bottom, var(--color-paper) 0, var(--color-white) 35svh)'
+
 export default function Mesh({ children }) {
   return (
     /* The gap before the dark section is padding here rather than a margin on
        the section itself, so the grid covers it: a margin would fall outside
        the wrapper and leave a bare band above the black. */
-    <div className="relative pb-[15svh]">
+    /* White under Works, lighter than the paper around it so the cards stand
+       off it. It comes in down the same 35svh as the grid, so the hero's paper
+       fades into it instead of stopping on a line. */
+    <div className="relative pb-[15svh]" style={{ background: GROUND }}>
       {children}
       <div
         aria-hidden="true"

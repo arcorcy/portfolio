@@ -288,9 +288,9 @@ export default function Hero() {
 
   return (
     <section id="top" className="gutter relative flex min-h-svh flex-col justify-center py-28">
-      {/* No 1400px cap here, unlike the other sections: that cap is what made the
-          claim wrap on a wide screen, since the column stopped growing while the
-          type carried on. */}
+      {/* Capped at 960px by the gutter like every section, which is why
+          display-xl also divides the column by the claim's width above 1024px:
+          the type would otherwise keep growing with 6vw and wrap the claim. */}
       {/* @container so the type can be sized off the column rather than off the
           viewport: below lg the size is the measure divided by the greeting's own
           width, and cqw is the one unit that already has the gutter and any

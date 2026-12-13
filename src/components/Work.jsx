@@ -1,21 +1,9 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  AnimatePresence,
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { Headline, EASE } from '../lib/motion.jsx'
 import { work } from '../data/content.js'
 import { projects } from '../data/projects.js'
 import Study from './Study.jsx'
-
-/* The row is WebGL, Three.js and all: loaded on its own so the hero does not
-   wait for it. */
-const Ring = lazy(() => import('./Ring.jsx'))
 
 /* ------------------------------------------------------------------
    The title, which starts life as a teaser at the foot of the hero: it
@@ -165,15 +153,9 @@ function Teaser({ reduce }) {
           data-cursor={live ? 'link' : undefined}
           className="relative block"
         >
-          {/* The exit measures the title's own travel, so nothing has to be
-              passed in and it cannot end up hung on the section's progress, where
-              the title had left the screen long before the range began. */}
-          <Headline
-            lines={work.title}
-            className="display-lg text-center"
-            shown={shown}
-            exit
-          />
+          {/* No exit: this title stays put when it scrolls off (asked on
+              13/12/2026), unlike the other section titles. */}
+          <Headline lines={work.title} className="display-lg text-center" shown={shown} />
           {!reduce && <Nudge opacity={nudge} />}
         </a>
       </motion.div>
@@ -182,95 +164,105 @@ function Teaser({ reduce }) {
 }
 
 /* ------------------------------------------------------------------
-   Sliding the row by hand: a horizontal drag anywhere on the stage.
-
-   The section owns which case is in front, as `position`, a count of cases
-   with no end either way, which the row reads every frame. A drag moves it one
-   case per DRAG_PER_CASE of the screen's width, for as long as the drag goes:
-   the row loops, so there is no last case to stop at. Letting go lands on a
-   case: the one the drag was heading for once it has gone LAND_AFTER of the
-   way there, else back.
-
-   A drag is only a drag past DRAG_FROM pixels. Under that it is a click and is
-   left alone, which is why the pointer is captured only then: captured from the
-   first press, the canvas below would never hear the click that opens a case.
+   The grid: two cards per project, the shot and the words, in a
+   checkerboard. Even projects put the shot on the left, odd ones on the
+   right, so the eye zigzags down the page instead of running down one
+   column of pictures. Below md it is one column, shot first every time:
+   a checkerboard of one column is just a list with the order scrambled.
    ------------------------------------------------------------------ */
-const DRAG_PER_CASE = 0.3
-const DRAG_FROM = 6
-const LAND_AFTER = 0.2
 
-function useDrag(position, go, show, off) {
-  const drag = useRef(null)
-  // Whether the gesture that just ended was a drag, read by the click after it.
-  const dragged = useRef(false)
-
-  function onPointerDown(e) {
-    if (off || (e.pointerType === 'mouse' && e.button !== 0)) return
-    dragged.current = false
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: position.get(), on: false }
-  }
-
-  function onPointerMove(e) {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    const dx = e.clientX - d.x
-    if (!d.on) {
-      // A vertical move on a phone is the page's scroll, not a drag.
-      if (Math.abs(dx) < DRAG_FROM || Math.abs(dx) < Math.abs(e.clientY - d.y)) return
-      d.on = true
-      dragged.current = true
-      e.currentTarget.setPointerCapture(e.pointerId)
-    }
-    const f = d.from - dx / (window.innerWidth * DRAG_PER_CASE)
-    position.set(f)
-    show(Math.round(f))
-  }
-
-  function onPointerUp(e) {
-    const d = drag.current
-    drag.current = null
-    if (!d?.on) return
-    const f = position.get()
-    const dx = e.clientX - d.x
-    go(dx < 0 ? Math.ceil(f - LAND_AFTER) : Math.floor(f + LAND_AFTER))
-  }
-
-  return {
-    dragged,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
-  }
+/* The arrow in the corner of a text card. White on paper at rest, ink when
+   the card is pointed at: it is what says the card opens, so it is what
+   answers the hover. Never lime, the accent has its five places already. */
+function Corner({ lit }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute right-6 top-6 flex h-14 w-14 items-center justify-center rounded-full transition-colors duration-300 ${
+        lit ? 'bg-ink text-white' : 'bg-white text-ink'
+      }`}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path
+          d="M5 13L13 5M6 5h7v7"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  )
 }
 
-/* ------------------------------------------------------------------
-   The title of the case in front, at the foot of the screen like a film's
-   subtitle: white on a dark band per line, so it reads over whatever the row
-   puts behind it. The kind of project goes first in brackets, the way subtitles
-   for the hard of hearing set a sound apart from speech.
-   ------------------------------------------------------------------ */
-function Subtitle({ project, hidden }) {
+/* Both cards share one hover: pointing at either lights the arrow, so the
+   pair reads as one project and not as two tiles. The shot itself stays put. */
+function Pair({ project, index, onOpen, reduce }) {
+  const [hover, setHover] = useState(false)
+  const flip = index % 2 === 1
+  const hoverProps = {
+    onPointerEnter: () => setHover(true),
+    onPointerLeave: () => setHover(false),
+  }
+  const enter = (delay) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 40 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, margin: '0px 0px -10% 0px' },
+          transition: { duration: 0.8, delay, ease: EASE },
+        }
+
+  /* One row per project, its own grid: `order` only swaps the two cards
+     inside it, where on the shared grid it would have reshuffled every card. */
   return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none absolute inset-x-0 bottom-[7svh] z-10 flex justify-center px-[var(--gutter)]"
-    >
-      <AnimatePresence mode="wait">
-        {!hidden && (
-          <motion.p
-            key={project.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: EASE }}
-            className="max-w-[44rem] text-center text-[clamp(1.05rem,1.7vw,1.5rem)] font-semibold leading-[1.75] text-white"
-          >
-            {/* box-decoration-break: clone gives each wrapped line its own band,
-                which is what makes it read as a subtitle and not as a label. */}
-            <span className="rounded-[4px] bg-ink/85 px-[0.4em] py-[0.12em] [-webkit-box-decoration-break:clone] [box-decoration-break:clone]">
-              <span className="opacity-70">[{project.subtitle}]</span> {project.title}
-            </span>
-          </motion.p>
-        )}
-      </AnimatePresence>
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-8">
+      {/* The shot. A click target for the pointer, but out of the tab order and
+          the accessibility tree: the text card next to it is the one button, so
+          a keyboard or a screen reader meets each project once. */}
+      <motion.div
+        {...enter(0)}
+        {...hoverProps}
+        aria-hidden="true"
+        onClick={() => onOpen(project)}
+        data-cursor="link"
+        className={`relative aspect-[4/3] cursor-pointer overflow-hidden rounded-panel md:aspect-square ${
+          flip ? 'md:order-2' : ''
+        }`}
+        // An inline var: the mat key comes from the data (see Study.jsx).
+        style={{ backgroundColor: `var(--color-mat-${project.mat})` }}
+      >
+        {/* The shot sits in from the top left and runs off the other two edges,
+            so an interface keeps its header and its left rail, the two parts
+            that say what it is. */}
+        <img
+          src={project.cover}
+          alt=""
+          loading="lazy"
+          className="absolute left-[10%] top-[12%] h-full w-[110%] max-w-none rounded-tl-shot object-cover object-left-top shadow-[0_24px_60px_-24px_rgba(1,1,2,0.35)]"
+        />
+      </motion.div>
+
+      <motion.button
+        {...enter(reduce ? 0 : 0.08)}
+        {...hoverProps}
+        type="button"
+        onClick={() => onOpen(project)}
+        data-cursor="link"
+        className={`relative flex flex-col justify-center rounded-panel bg-paper p-8 text-left sm:p-12 md:aspect-square ${
+          flip ? 'md:order-1' : ''
+        }`}
+      >
+        <Corner lit={hover} />
+        <span className="block pr-16 text-[clamp(1.4rem,2vw,1.9rem)] font-semibold leading-[1.2] tracking-[-0.02em] text-ink">
+          {project.title}
+        </span>
+        <span className="mt-5 block text-[clamp(1.05rem,1.4vw,1.35rem)] leading-[1.5] text-mute">
+          {project.subtitle}
+        </span>
+        <span className="sr-only">. {work.open}</span>
+      </motion.button>
     </div>
   )
 }
@@ -278,73 +270,28 @@ function Subtitle({ project, hidden }) {
 /* ------------------------------------------------------------------ */
 export default function Work() {
   const reduce = useReducedMotion()
-  const section = useRef(null)
-  const count = projects.length
-  // Any count of cases, either way, to the project it lands on.
-  const wrap = (i) => ((i % count) + count) % count
-  /* Which case is in front, as a count of cases with no end either way: the
-     row loops, and 0, 5 and -5 are the same case with five projects. Read by
-     the row every frame rather than through React state, so a drag
-     re-renders nothing. */
-  const position = useMotionValue(0)
-  const [active, setActive] = useState(0)
-  const show = (i) => setActive(wrap(i))
-
-  function go(i) {
-    show(i)
-    position.set(i)
-  }
-
-  /* To bring a project to the front, the short way round: from the case in
-     front, the fewest places left or right that land on it. */
-  function bring(i) {
-    const here = Math.round(position.get())
-    go(here + wrap(i - here + Math.floor(count / 2)) - Math.floor(count / 2))
-  }
-
-  /* Two steps to opening: `opened` is the case on its way into the camera, and
-     `study` the copy that fades in once it has arrived. */
-  const [opened, setOpened] = useState(null)
   const [study, setStudy] = useState(null)
-  const onScreen = useInView(section, { margin: '20% 0px' })
-  const { dragged, handlers } = useDrag(position, go, show, Boolean(opened))
 
-  /* A case at the side comes to the front first; the one in front opens. */
-  function pick(id) {
-    const i = projects.findIndex((p) => p.id === id)
-    // The release of a drag also lands on a case as a click: it is not one.
-    if (i < 0 || opened || dragged.current) return
-    if (i !== active) return bring(i)
-    if (projects[i].study) setOpened(id)
-  }
-
-  function close() {
-    setStudy(null)
-    setOpened(null)
-  }
-
-  /* The page behind is sealed for exactly as long as a case is opening or a
-     study is open: no scrolling, which would carry the row off under the
-     camera, and inert takes it out of the tab order and the accessibility tree in one
-     attribute. Released the moment the study closes rather than when its exit
-     animation ends, so a stalled animation can never strand the page. */
-  const sealed = Boolean(opened || study)
+  /* The page behind is sealed for exactly as long as a study is open: no
+     scrolling, and inert takes it out of the tab order and the accessibility
+     tree in one attribute. Released the moment the study closes rather than
+     when its exit animation ends, so a stalled animation can never strand the
+     page. */
   useEffect(() => {
-    if (!sealed) return undefined
+    if (!study) return undefined
 
     const root = document.getElementById('root')
     const html = document.documentElement
 
-    /* Locked on html, not on body. When html is `overflow: visible`, the body's
-       own overflow does not propagate to the viewport, so hiding it there locks
-       nothing. The gutter is paid back as padding so a platform with classic
-       scrollbars does not jump. */
+    /* Locked on html, not on body: when html is `overflow: visible`, the
+       body's own overflow does not reach the viewport. The scrollbar's gutter
+       is paid back as padding so a platform with classic scrollbars does not
+       jump. */
     const wasOverflow = html.style.overflow
     const wasPadding = html.style.paddingRight
     const bar = window.innerWidth - html.clientWidth
     html.style.overflow = 'hidden'
     if (bar > 0) html.style.paddingRight = `${bar}px`
-
     root?.setAttribute('inert', '')
 
     return () => {
@@ -352,62 +299,26 @@ export default function Work() {
       html.style.paddingRight = wasPadding
       root?.removeAttribute('inert')
     }
-  }, [sealed])
+  }, [study])
+
+  const open = (project) => project.study && setStudy(project)
 
   return (
-    <section
-      id="work"
-      ref={section}
-      /* One screen, at every width: the row slides by hand, not with the
-         scroll. The gap before the dark section lives on the Mesh wrapper. */
-      className="relative"
-    >
-      {/* overflow-clip, not hidden: hidden would make the panel a scroll
-          container, which useScroll would take for the one the title lives in.
+    <section id="work" className="relative">
+      {/* The first child is the panel the teaser measures itself against.
           z-10 so the grid, painted after the section, stays under it. */}
-      <div className="relative z-10 h-svh overflow-clip">
-        <div className="absolute inset-0 cursor-grab select-none active:cursor-grabbing" {...handlers}>
-          <Suspense fallback={null}>
-            <Ring
-              projects={projects}
-              position={position}
-              opened={opened}
-              reduce={reduce}
-              running={onScreen && !study}
-              onPick={pick}
-              onDived={(id) => setStudy(projects.find((p) => p.id === id) ?? null)}
-            />
-          </Suspense>
+      <div className="gutter relative z-10 pt-24 lg:pt-32">
+        <Teaser reduce={reduce} />
+
+        <div className="mt-16 flex flex-col gap-5 md:gap-8 lg:mt-24">
+          {projects.map((project, i) => (
+            <Pair key={project.id} project={project} index={i} onOpen={open} reduce={reduce} />
+          ))}
         </div>
-
-        <div className="gutter pointer-events-none relative z-10 mx-auto w-full max-w-[1400px] pt-24 [&_a]:pointer-events-auto">
-          <Teaser reduce={reduce} />
-        </div>
-
-        <Subtitle project={projects[active]} hidden={Boolean(opened)} />
-
-        {/* The keyboard's and the screen reader's way in: one button per case.
-            Focusing one brings its case to the front, so a sighted keyboard user
-            sees where they are. */}
-        <ul className="sr-only">
-          {projects.map((project, i) =>
-            project.study ? (
-              <li key={project.id}>
-                <button
-                  type="button"
-                  onFocus={() => bring(i)}
-                  onClick={() => setOpened(project.id)}
-                >
-                  {work.open} {project.title}
-                </button>
-              </li>
-            ) : null,
-          )}
-        </ul>
       </div>
 
       <AnimatePresence>
-        {study && <Study key={study.id} project={study} onClose={close} />}
+        {study && <Study key={study.id} project={study} onClose={() => setStudy(null)} />}
       </AnimatePresence>
     </section>
   )

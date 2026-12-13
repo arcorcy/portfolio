@@ -8,7 +8,7 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { Headline, ScrollWords, EASE, PINNED_EXIT } from '../lib/motion.jsx'
+import { Headline, ScrollWords, EASE } from '../lib/motion.jsx'
 import {
   BASE,
   arcPath,
@@ -247,7 +247,10 @@ function StepText({ step, index, count, progress }) {
   const { ranges } = timing
 
   return (
-    <div className="absolute inset-0 flex items-center">
+    /* Every step in the same grid cell rather than absolutely positioned: the
+       cell then takes the height of the tallest step, so a long one pushes the
+       layout instead of spilling out over the title. */
+    <div className="flex items-center [grid-area:1/1]">
       <motion.div style={{ opacity, y }} className="flex flex-col gap-6">
         {step.paragraphs.map((text, i) => (
           <ScrollWords
@@ -255,7 +258,7 @@ function StepText({ step, index, count, progress }) {
             text={text}
             progress={progress}
             range={ranges[i]}
-            className="display-sm text-dim"
+            className="display-pinned text-dim"
           />
         ))}
       </motion.div>
@@ -356,25 +359,16 @@ export default function Process() {
         style={{ height: `calc(100svh + ${steps.length * PER_STEP}svh)` }}
         className={`relative z-10 ${reduce ? 'hidden' : 'hidden lg:block'}`}
       >
-        {/* overflow-clip and not hidden. hidden makes this a scroll container,
-            which Framer's useScroll then takes for the container the title lives
-            in, and a container that never scrolls leaves the title's exit at zero
-            for good. clip does the same clipping without that, and it is the same
-            reason Experience's pinned panel has clip. */}
-        <div className="gutter sticky top-0 flex h-svh flex-col justify-center gap-10 overflow-clip">
-          {/* exit works here for the same reason it works anywhere: it measures
-              the title's own travel. While the panel is pinned the title does not
-              move, so nothing happens; when the track ends and the panel lets go,
-              the title rides it off the top and leaves on the way. */}
-          <Headline
-            lines={process.title}
-            exit
-            exitOffset={PINNED_EXIT}
-            className="display-lg mx-auto w-full max-w-[1400px] text-center"
-          />
+        {/* overflow-clip and not hidden: hidden would make the panel a scroll
+            container, which breaks the sticky pin. */}
+        {/* The title sits at the top of the panel, under the nav, and the steps
+            take the room left below it: in flow, so they can never ride up over
+            the title however long a step runs. */}
+        <div className="gutter sticky top-0 flex h-svh flex-col gap-10 overflow-clip pb-12 pt-28">
+          <Headline lines={process.title} className="display-lg text-center" />
 
-          <div className="mx-auto grid w-full max-w-[1400px] grid-cols-2 items-center gap-12">
-            <div className="relative min-h-[20rem]">
+          <div className="mx-auto grid min-h-0 w-full flex-1 grid-cols-2 items-center gap-12">
+            <div className="grid">
               {steps.map((step, i) => (
                 <StepText
                   key={step.id}
@@ -397,11 +391,11 @@ export default function Process() {
           one, so it is cut into four, each waiting as a line of its own icons
           and assembling as its block arrives. */}
       <div
-        className={`gutter relative z-10 mx-auto w-full max-w-[1400px] pb-24 pt-24 sm:pb-32 sm:pt-32 ${
+        className={`gutter relative z-10 pb-24 pt-24 sm:pb-32 sm:pt-32 ${
           reduce ? '' : 'lg:hidden'
         }`}
       >
-        <Headline lines={process.title} exit className="display-lg mb-16 text-center" />
+        <Headline lines={process.title} className="display-lg mb-16 text-center" />
 
         {steps.map((step, i) => (
           <FlowStep key={step.id} step={step} index={i} reduce={reduce} />

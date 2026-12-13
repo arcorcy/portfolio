@@ -1,42 +1,17 @@
 /**
- * Projects — four windows on the Work section's stage, overlapping the way things
- * on a desk do. Pointing at one lifts it and pushes the other three back; the copy
- * turns up beside it. They can be picked up and carried.
+ * Projects — the Works grid. Each project is two cards side by side, the shot
+ * and the words, in a checkerboard: the shot left on even rows, right on odd.
+ * Clicking either opens the case study. Order here is order on the page.
  *
- * title    : the one-sentence framing of what you did. Reads as a headline.
- * subtitle : one short qualifier (client, context, kind of work).
- * cover    : path under /public or an import. Empty string falls back to the
- *            generated placeholder.
- * link     : case study or live site. null hides the CTA.
- * study    : the case study opened by clicking the card. Absent means the card
- *            is not clickable.
- *
- * Layout — the window sits on the stage, and where it sits is part of the design
- * rather than something the code works out:
- * label    : the short name the window's title bar carries. The long `title` is
- *            the headline beside the window, not a window title.
- * mat      : which colour the shot sits on inside its window, a key in Work.jsx's
- *            MAT map. One per project, not shared: each project's ground is its
- *            own, and the window's header stays paper regardless.
- * crop     : which corner of the shot survives the crop, a key in Work.jsx's CROP
- *            map. Optional, and 'top' is the default: the shot is fitted to the
- *            mat's box by width, so what the crop decides is where the leftover
- *            height comes off, and an interface keeps its header.
- * x / y    : the window's top left corner, as a percentage of the stage. Its top
- *            left and not its centre, unlike an experience window: those carry a
- *            height in the data, and there is no half width to give back here
- *            since every window is the same fixed width.
- *
- * No size and no chrome: every window is WINDOW_WIDTH wide with a macOS bar, and
- * they are all the same height, so the arrangement is two numbers per project.
- *
- * What to know before moving one, because it is the one thing that bites: the
- * width is in viewport units while these are percentages of the stage, and the
- * stage caps on viewport *height*, so a window is a larger share of the stage the
- * shorter the window gets. Measured, it goes from 49% x 60% at 1440x900 to
- * 54% x 67% at 1280x720. The arrangement therefore has to hold at the second of
- * those, not the first, which puts the ceiling at x 45 and y 32 rather than the
- * 51 and 40 the wide case would allow.
+ * title    : the one-sentence framing of what you did. The text card's headline.
+ * subtitle : one short qualifier (client, context, kind of work), under it in grey.
+ * cover    : path under /public. The shot, set in from the top left of its card
+ *            and running off the other two edges.
+ * mat      : the colour the shot sits on, a `--color-mat-*` key in index.css. One
+ *            per project. Also the colour of the study's header.
+ * link     : live site. null when there is none.
+ * study    : the case study opened by clicking the cards. Absent means the cards
+ *            open nothing.
  */
 
 /* The plugin's own interface, used twice: the card cover in Works and the banner
@@ -128,10 +103,7 @@ export const projects = [
     subtitle: 'Internal tool',
     cover: variableGenerator,
     link: null,
-    label: 'Variable Generator',
     mat: 'generator',
-    x: 1,
-    y: 1,
   },
   {
     id: 'project-02',
@@ -140,10 +112,7 @@ export const projects = [
     subtitle: 'Client name',
     cover: emeis,
     link: null,
-    label: 'emeis',
     mat: 'emeis',
-    x: 47,
-    y: 0,
   },
   {
     id: 'project-03',
@@ -152,10 +121,7 @@ export const projects = [
     subtitle: 'Client name',
     cover: ceva,
     link: null,
-    label: 'CEVA',
     mat: 'ceva',
-    x: 3,
-    y: 31,
   },
   {
     id: 'indes-pilot',
@@ -164,16 +130,7 @@ export const projects = [
     subtitle: 'Client name',
     cover: indesPilot,
     link: null,
-    label: 'Indés Pilot',
     mat: 'indes',
-    /* Wider than the mat's 16/10, so object-cover crops its width, and the
-       default crop centres that cut, which was landing half of it on the time
-       slots down the left edge, the one column the shot cannot lose. left-top
-       moves the whole cut to the right, into a table column rather than the
-       sidebar. */
-    crop: 'left-top',
-    x: 45,
-    y: 32,
   },
   {
     id: 'bowards',
@@ -210,9 +167,6 @@ export const projects = [
     subtitle: 'Personal product',
     cover: bowards,
     link: 'https://bowards.app',
-    label: 'Bowards',
     mat: 'bowards',
-    x: 24,
-    y: 16,
   },
 ]

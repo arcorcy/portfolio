@@ -221,7 +221,7 @@ export default function Contact() {
       </div>
 
       {/* The legal line, and nothing else. */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1400px] items-center justify-between gap-4 border-t border-white/10 py-6 text-[11px] font-semibold text-white/40">
+      <div className="relative z-10 mx-auto flex w-full items-center justify-between gap-4 border-t border-white/10 py-6 text-[11px] font-semibold text-white/40">
         <span>
           ©{profile.year} {profile.name}
         </span>

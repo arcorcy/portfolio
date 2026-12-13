@@ -1,6 +1,5 @@
 /* Which of ink or white reads on a project's mat. Shared by the study's
-   coloured header and the DVD covers, which both put type on the mat and must
-   agree on it.
+   coloured header, which puts type on the mat.
 
    Read from the tokens themselves rather than duplicated here, so the two
    cannot drift: a new project only declares its colour. */

@@ -49,52 +49,6 @@ export const maskStyle = { paddingBottom: MASK_ROOM, marginBottom: `-${MASK_ROOM
    Manrope puts over a capital. */
 const WORD_CLIP = 'inset(-0.4em -0.25em -0.22em -0.25em)'
 
-/* ------------------------------------------------------------------
-   A title leaving the top of the screen.
-
-   Measured on the title's own travel, never on its section's. Hung on the
-   section, the exit lands at the end of that section, and a title sitting at the
-   top of one is off screen long before: at 0.84 of the section's progress the
-   heading had been gone for most of a screen, so nothing was ever seen to leave.
-
-   0 is the title still comfortably in view, 1 is its last line crossing the top
-   edge. On a 900px screen with a 68px heading that is about 250px of scrolling,
-   which puts the fade exactly where the title tucks under the nav.
-
-   Scroll driven rather than played once on a threshold, which is the whole reason
-   scrolling back up brings it back instead of leaving it gone.
-
-   A pinned title needs a tighter window than this default, which is what
-   `exitOffset` is for: it does not travel at all while its panel is pinned, so it
-   rests at whatever height the panel's contents centre it at, and if that height
-   falls inside the window it sits half faded for the whole sequence. Measured on
-   Process at 900px, the pinned title rests 124px down, well inside a window that
-   opens at 180.
-   ------------------------------------------------------------------ */
-const EXIT_OFFSET = ['start 0.2', 'end 0']
-
-/* The window a pinned title gets instead: it opens at 5% of the screen, above
-   anywhere a pinned title rests, so nothing moves until the track lets its panel
-   go and the title really does ride off the top. Shared by Process and Works. */
-export const PINNED_EXIT = ['start 0.05', 'end 0']
-const OUT_LIFT = -44
-
-/* The box that is measured is not the box that moves: the wrapper keeps its
-   layout position whatever the heading does, so the transform cannot feed back
-   into the measurement it is derived from. */
-function Leaving({ offset, children }) {
-  const box = useRef(null)
-  const { scrollYProgress } = useScroll({ target: box, offset })
-  const opacity = useTransform(scrollYProgress, [0, 1], [1, 0])
-  const y = useTransform(scrollYProgress, [0, 1], [0, OUT_LIFT])
-
-  return (
-    <div ref={box}>
-      <motion.div style={{ opacity, y }}>{children}</motion.div>
-    </div>
-  )
-}
-
 export function Headline({
   lines,
   className = 'display-lg',
@@ -103,8 +57,6 @@ export function Headline({
   as: Tag = 'h2',
   shown,
   clip = 'line',
-  exit = false,
-  exitOffset = EXIT_OFFSET,
 }) {
   const reduce = useReducedMotion()
   const ref = useRef(null)
@@ -122,7 +74,7 @@ export function Headline({
   const perWord = clip === 'word'
   let i = -1
 
-  const heading = (
+  return (
     <Tag ref={ref} className={className}>
       {lines.map((line, li) => (
         <span
@@ -167,12 +119,6 @@ export function Headline({
       ))}
     </Tag>
   )
-
-  /* The exit is a wrapper and not a style on the heading, so it cannot fight what
-     a caller already animates on its own layers: the Works title has an opacity
-     of its own for the teaser's arrival. */
-  if (!exit || reduce) return heading
-  return <Leaving offset={exitOffset}>{heading}</Leaving>
 }
 
 /* ------------------------------------------------------------------
