@@ -81,6 +81,22 @@
   h3 {
     text-wrap: balance;
   }
+
+  /* The hand on everything that acts on a click. Tailwind's preflight sets
+     buttons back to the arrow, so without this only links showed it. In base,
+     so a cursor-default utility still wins where a control is already in the
+     state it would switch to (the active note in Experiences). data-cursor
+     marks the few clickable things that are not buttons, like a project's shot
+     in Works. */
+  a[href],
+  button:not(:disabled),
+  [role='button'],
+  [data-cursor='link'],
+  label[for],
+  select,
+  summary {
+    cursor: pointer;
+  }
 }
 
 /* Gutter ----------------------------------------------------------
